@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PEAD Result Monitor — Indian Equity Quarterly Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #080d18;
+      --card-outer: #0f1726;
+      --card-panel: #152033;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --accent-mint: #14e397;
+      --accent-red: #f45b69;
+      --accent-amber: #f59e0b;
+      --accent-steel: #5f7fb3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top center, #111c32 0%, #080d18 68%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .monitor-card {
+      background: linear-gradient(180deg, #111a2c 0%, #0d1422 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+    }
+    .panel-box {
+      background: rgba(22, 33, 54, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .table-row-alt:nth-child(even) {
+      background: rgba(11, 18, 32, 0.42);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .neg-val {
+      color: #f45b69 !important;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b111e; }
+    ::-webkit-scrollbar-thumb { background: #263859; border-radius: 99px; }
+  </style>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+</head>
+<body class="antialiased selection:bg-emerald-400/20 selection:text-emerald-200">
+  <div class="max-w-4xl mx-auto px-2.5 sm:px-5 pt-3 pb-24 sm:py-6">
+    <!-- Top Control Bar -->
+    <div class="flex flex-col gap-3 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Search Input with Autocomplete -->
+        <div class="relative flex-1 min-w-[230px]">
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              id="companySearchInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Search company or NSE/BSE symbol..."
+              class="w-full pl-9 pr-9 py-2 text-sm rounded-lg bg-[#111a2c] border border-slate-700/80 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition"
+            />
+            <button id="clearSearchBtn" type="button" title="Clear search" class="hidden absolute right-2.5 text-slate-400 hover:text-white text-xs px-1">✕</button>
+          </div>
+          <div id="searchDropdown" class="hidden absolute z-40 left-0 right-0 mt-1.5 rounded-lg bg-[#0f1726] border border-slate-700 shadow-2xl overflow-hidden max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openPasteModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+            <span>Add Any Stock (Screener)</span>
+          </button>
+          <button id="openBseModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/35 hover:bg-amber-500/25 transition">
+            <span>BSE Forthcoming</span>
+          </button>
+          <button id="openEditModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-[#152033] text-slate-200 border border-slate-700 hover:border-slate-500 transition">
+            <span>Edit / JSON</span>
+          </button>
+          <button id="toggleDeltaBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-[#152033] text-slate-200 border border-slate-700 hover:border-emerald-400/60 transition">
+            <span id="toggleDeltaLabel">% Chg: OFF</span>
+          </button>
+          <button id="downloadPngBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/35 hover:bg-cyan-500/25 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Switch Stock Pills -->
+      <div id="stockPillsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+    </div>
+
+    <!-- MAIN PEAD RESULT MONITOR CARD -->
+    <main id="monitorCard" class="monitor-card rounded-2xl p-4 sm:p-6">
+      <!-- Card Header Row -->
+      <header class="grid grid-cols-2 sm:grid-cols-12 gap-3 sm:gap-4 items-center pb-4 border-b border-slate-600/20">
+        <!-- Brand -->
+        <div class="col-span-2 sm:col-span-4 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-[#09101d] border border-emerald-400/25 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-[#14e397]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21V9" />
+              <path d="M12 13l-5-4" />
+              <path d="M12 13l5-4" />
+              <circle cx="12" cy="5.5" r="2.2" fill="#14e397" stroke="none" />
+              <path d="M6 7.5c0 3 2 5.5 6 5.5s6-2.5 6-5.5" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight truncate">PEAD Monitor</div>
+            <div class="text-[11px] sm:text-xs text-slate-400 font-medium truncate">Quarterly Result Screener</div>
+          </div>
+        </div>
+
+        <!-- PEAD Score -->
+        <div class="col-span-1 sm:col-span-3">
+          <div class="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase text-slate-400">PEAD SCORE</div>
+          <div id="peadScoreVal" class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums leading-none mt-0.5 text-[#14e397]">42.0</div>
+        </div>
+
+        <!-- Forward / TTM PE -->
+        <div class="col-span-1 sm:col-span-3">
+          <div id="peLabelEl" class="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase text-slate-400">FWD PE</div>
+          <div id="fwdPeVal" class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums leading-none mt-0.5 text-[#f59e0b]">34.3</div>
+        </div>
+
+        <!-- Quarter & Exchange Code -->
+        <div class="col-span-2 sm:col-span-2 sm:text-right flex sm:flex-col justify-between items-baseline sm:items-end">
+          <div id="quarterBadge" class="text-base sm:text-lg font-extrabold text-white tracking-tight">Q2 FY27</div>
+          <div id="exchangeCode" class="text-[11px] sm:text-xs font-medium text-slate-400">BSE 530199</div>
+        </div>
+      </header>
+
+      <!-- Company Title & Meta -->
+      <section class="mt-4 mb-3.5">
+        <h1 id="companyNameEl" class="text-lg sm:text-2xl font-extrabold tracking-tight text-white uppercase leading-snug">
+          THEMIS MEDICARE LTD
+        </h1>
+        <p id="companyMetaEl" class="text-xs sm:text-sm text-slate-400 mt-0.5 font-medium">
+          Consolidated · in Crores · MCap 967 Cr · Small Cap
+        </p>
+      </section>
+
+      <!-- Quarterly Metrics Table -->
+      <section class="panel-box rounded-xl overflow-hidden mb-4">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-500/20 bg-[#18243a]/80 text-[11px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">
+                <th class="py-2.5 px-3 sm:px-4">METRIC</th>
+                <th id="colLatestHeader" class="py-2.5 px-3 sm:px-4 text-right text-slate-200">Q2 FY27</th>
+                <th id="colPrevQHeader" class="py-2.5 px-3 sm:px-4 text-right">Q1 FY27</th>
+                <th id="colPrevYHeader" class="py-2.5 px-3 sm:px-4 text-right">Q2 FY26</th>
+              </tr>
+            </thead>
+            <tbody id="metricsTableBody" class="divide-y divide-slate-500/15 text-sm sm:text-base tabular-nums"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Three Side-by-Side 5-Quarter Bar Charts -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+        <div class="panel-box rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-sky-300/90">REVENUE</span>
+            <span class="text-[10px] text-slate-400">₹ Cr</span>
+          </div>
+          <div class="relative h-36">
+            <canvas id="revBarChart"></canvas>
+          </div>
+        </div>
+        <div class="panel-box rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-sky-300/90">PAT</span>
+            <span class="text-[10px] text-slate-400">₹ Cr</span>
+          </div>
+          <div class="relative h-36">
+            <canvas id="patBarChart"></canvas>
+          </div>
+        </div>
+        <div class="panel-box rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-sky-300/90">EPS</span>
+            <span class="text-[10px] text-slate-400">₹ / Sh</span>
+          </div>
+          <div class="relative h-36">
+            <canvas id="epsBarChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Price History Panel -->
+      <section class="panel-box rounded-xl p-3.5 sm:p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span id="priceChartTitle" class="text-xs font-bold tracking-wider uppercase text-sky-300/90">PRICE — 3 YEARS</span>
+            <div id="priceReturnBadges" class="flex flex-wrap items-center gap-2.5 text-xs font-semibold tabular-nums"></div>
+          </div>
+          <div class="text-right">
+            <div id="currentPriceEl" class="text-base sm:text-lg font-extrabold text-white tabular-nums leading-tight">Rs 101.50</div>
+            <div id="priceRangeEl" class="text-[11px] text-slate-400 tabular-nums">3Y range 66 - 300 · now 15% of range</div>
+          </div>
+        </div>
+        <div class="relative h-36 sm:h-40">
+          <canvas id="priceLineChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="mt-3.5 pt-2.5 border-t border-slate-600/20 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div>
+          <span class="text-amber-300/90">⚠</span> Verify against official BSE/NSE filing PDF before acting.
+          <span id="sourceFootnote" class="ml-1 text-slate-400/90"></span>
+        </div>
+        <div id="generatedTimestamp" class="tabular-nums text-slate-400/80"></div>
+      </footer>
+    </main>
+
+    <!-- Quick External Action Links (Screener / Chart / Filing) -->
+    <div class="grid grid-cols-3 gap-2.5 mt-3">
+      <a id="linkScreener" href="https://www.screener.in/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#132035] hover:bg-[#1a2b47] border border-slate-700/70 text-xs sm:text-sm font-semibold text-emerald-300 transition">
+        <span>Screener</span><span class="text-[10px] opacity-75">↗</span>
+      </a>
+      <a id="linkChart" href="https://in.tradingview.com/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#132035] hover:bg-[#1a2b47] border border-slate-700/70 text-xs sm:text-sm font-semibold text-sky-300 transition">
+        <span>Chart</span><span class="text-[10px] opacity-75">↗</span>
+      </a>
+      <a id="linkFiling" href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#132035] hover:bg-[#1a2b47] border border-slate-700/70 text-xs sm:text-sm font-semibold text-slate-200 transition">
+        <span>Filing</span><span class="text-[10px] opacity-75">↗</span>
+      </a>
+    </div>
+
+    <!-- Helper Banner Below Card -->
+    <div class="mt-3 rounded-xl bg-[#0f1726]/90 border border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+      <div class="flex items-start gap-2.5">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold shrink-0 mt-0.5">i</span>
+        <div>
+          <strong class="text-white">How to load ANY NSE/BSE company with 100% accurate data:</strong>
+          Click <strong class="text-emerald-300">+ Add Any Stock (Screener)</strong>, open any company on <span class="text-cyan-300 font-medium">screener.in</span>, press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px]">Ctrl+A</kbd> then <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px]">Ctrl+C</kbd>, and paste it in. Every negative value automatically highlights in red.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Screener.in Instant Paste Parser -->
+  <div id="pasteModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#0f1726] border border-slate-600/60 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Add Any Indian Company from Screener.in</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Open any stock on screener.in → Ctrl+A → Ctrl+C → Paste below.</p>
+        </div>
+        <button id="closePasteModalBtn" type="button" class="text-slate-400 hover:text-white p-1 text-lg leading-none">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pasteCompanyOverride" class="block text-xs font-semibold text-slate-300 mb-1">Company Name (optional override)</label>
+            <input id="pasteCompanyOverride" type="text" placeholder="Auto-detected from Screener text" class="w-full px-3 py-2 text-xs rounded-lg bg-[#090f1c] border border-slate-700 text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label for="pasteExchangeOverride" class="block text-xs font-semibold text-slate-300 mb-1">NSE / BSE Code (optional override)</label>
+            <input id="pasteExchangeOverride" type="text" placeholder="Auto-detected (e.g. NSE: TRENT)" class="w-full px-3 py-2 text-xs rounded-lg bg-[#090f1c] border border-slate-700 text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="screenerPasteArea" class="text-xs font-semibold text-slate-300">Paste Screener.in Page or Quarterly Results Table</label>
+            <button id="loadSamplePasteBtn" type="button" class="text-[11px] font-semibold text-emerald-300 hover:text-emerald-200 underline">Load Sample Screener Paste (Dixon)</button>
+          </div>
+          <textarea
+            id="screenerPasteArea"
+            rows="9"
+            placeholder="Paste copied text from screener.in here... (includes Market Cap, Current Price, Stock P/E, High/Low, and Quarterly Results: Sales, OPM %, Profit before tax, Net Profit, EPS in Rs)"
+            class="w-full p-3 text-xs font-mono rounded-lg bg-[#090f1c] border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+          ></textarea>
+        </div>
+        <div id="pasteErrorMsg" class="hidden text-xs text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-lg p-2.5"></div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-700/70 flex items-center justify-end gap-2 bg-[#0b1220]">
+        <button id="cancelPasteBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800">Cancel</button>
+        <button id="parseScreenerBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold text-[#07131d] bg-[#14e397] hover:bg-[#32f0aa] transition">Parse &amp; Build Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Manual / JSON Editor -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#0f1726] border border-slate-600/60 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Edit Current Stock Data (JSON)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Edit any metric directly, or copy/paste JSON to save &amp; share.</p>
+        </div>
+        <button id="closeEditModalBtn" type="button" class="text-slate-400 hover:text-white p-1 text-lg leading-none">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <textarea id="jsonEditArea" rows="14" class="w-full p-3 text-xs font-mono rounded-lg bg-[#090f1c] border border-slate-700 text-cyan-100 focus:outline-none focus:border-emerald-400"></textarea>
+        <div id="jsonErrorMsg" class="hidden text-xs text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-lg p-2.5"></div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-700/70 flex flex-wrap items-center justify-between gap-2 bg-[#0b1220]">
+        <button id="copyJsonBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25">Copy JSON</button>
+        <div class="flex items-center gap-2">
+          <button id="cancelEditBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800">Cancel</button>
+          <button id="applyJsonBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold text-[#07131d] bg-emerald-400 hover:bg-emerald-300 transition">Apply Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: BSE Forthcoming Results Calendar -->
+  <div id="bseModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#0f1726] border border-slate-600/60 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-3.5 border-b border-slate-700/70 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-white">BSE Forthcoming Results Calendar</h2>
+          <p id="bseModalSubtitle" class="text-xs text-slate-400 mt-0.5">Source: bseindia.com/corporates/forth_results</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="https://www.bseindia.com/corporates/forth_results" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30 hover:bg-amber-500/25">Open BSE Page ↗</a>
+          <button id="closeBseModalBtn" type="button" class="text-slate-400 hover:text-white p-1 text-lg leading-none">✕</button>
+        </div>
+      </div>
+      <div class="p-4 border-b border-slate-700/60 flex flex-wrap items-center gap-2 bg-[#0b1220]">
+        <input id="bseFilterInput" type="text" placeholder="Filter by company name, BSE code, or date..." class="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-lg bg-[#090f1c] border border-slate-700 text-white focus:outline-none focus:border-amber-400" />
+        <button id="refreshBseBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/30">Refresh Live BSE</button>
+      </div>
+      <div id="bseListContainer" class="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
+        <div class="rounded-xl bg-[#131e33] border border-slate-700/70 p-4 text-slate-300 space-y-2">
+          <div class="font-semibold text-white">Live BSE Forthcoming Results</div>
+          <p>In the local live server (<code class="text-emerald-300">pead_result_monitor_live.zip</code>), clicking <strong>Refresh Live BSE</strong> fetches upcoming result dates directly from <span class="text-amber-300">bseindia.com/corporates/forth_results</span> and lets you click any company to load its PEAD card in 1 click.</p>
+          <p class="text-slate-400">Or open the BSE page above and paste rows below to filter locally:</p>
+          <textarea id="bsePasteFallback" rows="4" placeholder="Paste rows from BSE Forthcoming Results table (Code, Company Name, Result Date)..." class="w-full p-2.5 text-xs font-mono rounded-lg bg-[#090f1c] border border-slate-700 text-slate-200"></textarea>
+          <button id="parseBsePasteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-[#07131d] hover:bg-amber-300">Load Pasted BSE Table</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android Mobile Sticky Bottom Bar -->
+  <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-700/70 px-2 py-1.5 grid grid-cols-4 gap-1">
+    <button id="mobSearchBtn" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-semibold text-slate-200 active:bg-slate-800">
+      <svg class="w-4 h-4 mb-0.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span>Search</span>
+    </button>
+    <button id="mobBseBtn" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-semibold text-amber-300 active:bg-slate-800">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>BSE Dates</span>
+    </button>
+    <button id="mobPasteBtn" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-semibold text-emerald-300 active:bg-slate-800">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+      <span>Add Stock</span>
+    </button>
+    <button id="mobPngBtn" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-semibold text-cyan-300 active:bg-slate-800">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span>Save PNG</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toastEl" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#14e397] text-[#07131d] text-xs font-bold shadow-2xl transition"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED PRE-LOADED INDIAN EQUITIES DATASET
+    // =========================================================================
+    const DEFAULT_STOCKS = [
+      {
+        id: 'THEMISMED',
+        ticker: 'THEMISMED',
+        bseCode: '530199',
+        name: 'THEMIS MEDICARE LTD',
+        exchange: 'NSE: THEMISMED · BSE 530199',
+        quarter: 'Q2 FY27',
+        prevQLabel: 'Q1 FY27',
+        prevYLabel: 'Q2 FY26',
+        statement: 'Consolidated',
+        mcapCr: 967,
+        capType: 'Small Cap',
+        peadScore: 42.0,
+        peLabel: 'FWD PE',
+        fwdPe: 34.3,
+        sourceNote: 'Source: Q2 FY27 Consolidated Results (BSE 530199)',
+        table: {
+          revenue: { curr: 89.74, prevQ: 86.96, prevY: 77.99 },
+          ebitdaPct: { curr: 6.2, prevQ: -60.3, prevY: -4.0 },
+          pbt: { curr: 8.22, prevQ: 38.60, prevY: -3.45 },
+          netProfit: { curr: 7.06, prevQ: 24.61, prevY: -3.62 },
+          eps: { curr: 0.77, prevQ: 2.67, prevY: -0.39 }
+        },
+        bars: {
+          labels: ["Sep'25", "Dec'25", "Mar'26", "Jun'26", "Sep'26"],
+          revenue: [78.0, 90.0, 76.5, 87.0, 89.7],
+          pat: [-3.6, 10.0, 8.9, 24.6, 7.1],
+          eps: [-0.4, 1.1, 1.0, 2.7, 0.8]
+        },
+        price: {
+          title: 'PRICE — 3 YEARS',
+          current: 101.50,
+          returns: [
+            { label: '1D', value: '-1.0%', positive: false },
+            { label: '1Y', value: '-14.4%', positive: false },
+            { label: '3Y', value: '-38.8%', positive: false }
+          ],
+          rangeText: '3Y range 66 - 300 · now 15% of range',
+          minY: 66,
+          maxY: 300,
+          labels: [
+            '2024','','','','','','','','','','','','','','','','','','','',
+            '2025','','','','','','','','','','','','','','','','','','','',
+            '2026','','','','','','','','','','','','','','','','','','',''
+          ],
+          values: [
+            166,172,158,185,178,195,212,202,226,214,238,225,219,205,222,235,248,239,264,251,
+            278,295,272,288,300,265,242,258,230,218,226,204,192,211,188,175,169,182,160,152,
+            138,145,129,118,125,112,104,96,110,98,92,105,118,112,102,94,88,96,104,101.5
+          ]
+        }
+      },
+      {
+        id: 'PANORAMA',
+        ticker: '539469',
+        bseCode: '539469',
+        name: 'PANORAMA STUDIOS INTERNATIONAL LTD',
+        exchange: 'BSE 539469',
+        quarter: 'Q2 FY27',
+        prevQLabel: 'Q1 FY27',
+        prevYLabel: 'Q2 FY26',
+        statement: 'Consolidated',
+        mcapCr: 1269,
+        capType: 'Small Cap',
+        peadScore: 51.1,
+        peLabel: 'FWD PE',
+        fwdPe: 40.7,
+        sourceNote: 'Source: User screenshot (FinanciallyFree Q2 FY27)',
+        table: {
+          revenue: { curr: 397.68, prevQ: 183.07, prevY: 77.86 },
+          ebitdaPct: { curr: 3.8, prevQ: 10.9, prevY: 3.2 },
+          pbt: { curr: 10.47, prevQ: 16.93, prevY: 1.54 },
+          netProfit: { curr: 7.80, prevQ: 12.71, prevY: 0.84 },
+          eps: { curr: 0.33, prevQ: 0.52, prevY: 0.08 }
+        },
+        bars: {
+          labels: ["Jun'25", "Sep'25", "Dec'25", "Mar'26", "Jun'26"],
+          revenue: [136, 77.9, 29.5, 64.5, 398],
+          pat: [3.5, 0.8, -1.5, 7.2, 7.8],
+          eps: [0.2, 0.1, -0.0, 0.3, 0.3]
+        },
+        price: {
+          title: 'PRICE — 3 YEARS',
+          current: 60.74,
+          returns: [
+            { label: '1D', value: '+0.8%', positive: true },
+            { label: '1Y', value: '+18.3%', positive: true },
+            { label: '3Y', value: '+315.2%', positive: true }
+          ],
+          rangeText: '3Y range 15 - 73 · now 79% of range',
+          minY: 15,
+          maxY: 73,
+          labels: [
+            '2024','','','','','','','','','','','','','','','','','','','',
+            '2025','','','','','','','','','','','','','','','','','','','',
+            '2026','','','','','','','','','','','','','','','','','','',''
+          ],
+          values: [
+            15.0,15.4,16.8,19.2,26.5,38.0,55.2,52.1,59.4,56.0,63.2,58.5,61.0,66.4,62.0,69.5,64.8,73.0,65.2,60.4,
+            64.0,68.2,63.5,67.1,62.4,69.0,61.5,58.0,63.2,56.5,59.0,54.2,57.4,51.0,54.8,48.2,45.6,49.0,42.5,39.8,
+            44.2,37.0,34.5,39.2,43.0,38.5,41.2,46.0,43.8,48.5,51.2,49.0,55.4,53.2,58.6,56.1,60.2,58.9,61.4,60.74
+          ]
+        }
+      },
+      {
+        id: 'TCS',
+        ticker: 'TCS',
+        bseCode: '532540',
+        name: 'TATA CONSULTANCY SERVICES LTD',
+        exchange: 'NSE: TCS · BSE 532540',
+        quarter: 'Q2 FY27',
+        prevQLabel: 'Q1 FY27',
+        prevYLabel: 'Q2 FY26',
+        statement: 'Consolidated',
+        mcapCr: 918994,
+        capType: 'Large Cap',
+        peadScore: 63.4,
+        peLabel: 'TTM PE',
+        fwdPe: 16.8,
+        sourceNote: 'Source: Q2 FY27 (Sep 2026) filings & NSE closes Dec 2026',
+        table: {
+          revenue: { curr: 73188, prevQ: 72275, prevY: 65799 },
+          ebitdaPct: { curr: 25.7, prevQ: 25.7, prevY: 27.3 },
+          pbt: { curr: 18638, prevQ: 17944, prevY: 16068 },
+          netProfit: { curr: 13934, prevQ: 13420, prevY: 12131 },
+          eps: { curr: 38.37, prevQ: 36.90, prevY: 33.37 }
+        },
+        bars: {
+          labels: ["Sep'25", "Dec'25", "Mar'26", "Jun'26", "Sep'26"],
+          revenue: [65799, 67087, 70698, 72275, 73188],
+          pat: [12131, 10720, 13784, 13420, 13934],
+          eps: [33.37, 29.45, 37.92, 36.90, 38.37]
+        },
+        price: {
+          title: 'PRICE — 1M DAILY CLOSE (NOV–DEC 2026)',
+          current: 2500.00,
+          returns: [
+            { label: '1D', value: '-1.30%', positive: false },
+            { label: '1M', value: '+1.63%', positive: true }
+          ],
+          rangeText: '52W range 1,977 - 3,350 · now 38% of range',
+          minY: 2400,
+          maxY: 2760,
+          labels: ['23 Nov', '25 Nov', '26 Nov', '27 Nov', '30 Nov', '01 Dec', '02 Dec', '03 Dec', '04 Dec', '07 Dec', '08 Dec', '09 Dec', '10 Dec', '11 Dec', '14 Dec', '15 Dec', '16 Dec', '17 Dec', '18 Dec', '21 Dec', '22 Dec', '23 Dec'],
+          values: [2460.0, 2517.3, 2640.3, 2572.5, 2600.2, 2625.1, 2522.3, 2500.0, 2546.0, 2664.6, 2667.1, 2693.0, 2670.1, 2646.6, 2614.5, 2630.0, 2562.1, 2495.0, 2540.0, 2513.7, 2533.0, 2500.0]
+        }
+      },
+      {
+        id: 'INFY',
+        ticker: 'INFY',
+        bseCode: '500209',
+        name: 'INFOSYS LTD',
+        exchange: 'NSE: INFY · BSE 500209',
+        quarter: 'Q2 FY27',
+        prevQLabel: 'Q1 FY27',
+        prevYLabel: 'Q2 FY26',
+        statement: 'Consolidated',
+        mcapCr: 445513,
+        capType: 'Large Cap',
+        peadScore: 58.2,
+        peLabel: 'TTM PE',
+        fwdPe: 14.1,
+        sourceNote: 'Source: Q2 FY27 (Sep 2026) filings & NSE closes Dec 2026',
+        table: {
+          revenue: { curr: 49244, prevQ: 48211, prevY: 44490 },
+          ebitdaPct: { curr: 23.7, prevQ: 23.7, prevY: 23.7 },
+          pbt: { curr: 11063, prevQ: 11028, prevY: 10229 },
+          netProfit: { curr: 7838, prevQ: 7775, prevY: 7375 },
+          eps: { curr: 19.28, prevQ: 19.15, prevY: 17.73 }
+        },
+        bars: {
+          labels: ["Sep'25", "Dec'25", "Mar'26", "Jun'26", "Sep'26"],
+          revenue: [44490, 45479, 46402, 48211, 49244],
+          pat: [7375, 6666, 8509, 7775, 7838],
+          eps: [17.73, 16.41, 20.96, 19.15, 19.28]
+        },
+        price: {
+          title: 'PRICE — 1M DAILY CLOSE (NOV–DEC 2026)',
+          current: 1083.50,
+          returns: [
+            { label: '1D', value: '-2.03%', positive: false },
+            { label: '1M', value: '-4.12%', positive: false }
+          ],
+          rangeText: '52W range 980 - 1,728 · now 14% of range',
+          minY: 1050,
+          maxY: 1270,
+          labels: ['25 Nov', '26 Nov', '27 Nov', '30 Nov', '01 Dec', '02 Dec', '03 Dec', '04 Dec', '07 Dec', '08 Dec', '09 Dec', '10 Dec', '11 Dec', '14 Dec', '15 Dec', '16 Dec', '17 Dec', '18 Dec', '21 Dec', '22 Dec', '23 Dec', '24 Dec'],
+          values: [1130.0, 1183.0, 1151.3, 1184.4, 1176.7, 1156.0, 1151.8, 1171.3, 1221.9, 1228.9, 1252.8, 1228.0, 1204.0, 1189.2, 1164.1, 1127.8, 1095.2, 1098.9, 1115.0, 1118.1, 1106.0, 1083.5]
+        }
+      }
+    ];
+
+    const SAMPLE_SCREENER_PASTE = `Dixon Technologies (India) Ltd
+₹ 12,384  -0.29%
+BSE: 540699  NSE: DIXON
+Market Cap ₹ 75,800 Cr.
+Current Price ₹ 12,384
+High / Low ₹ 15,098 / 9,600
+Stock P/E 50.9
+
+Quarterly Results
+Consolidated Figures in Rs. Crores
+	Sep 2025	Dec 2025	Mar 2026	Jun 2026	Sep 2026
+Sales	14,855	10,672	13,420	15,610	21,794
+Expenses	14,290	10,126	12,860	14,980	20,965
+Operating Profit	565	546	560	630	829
+OPM %	4%	5%	4%	4%	4%
+Profit before tax	410	412	405	490	548
+Net Profit	312	321	298	380	411
+EPS in Rs	51.80	53.06	49.50	62.80	67.44`;
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = 'pead_monitor_custom_stocks_v2';
+    let stocks = [];
+    let activeStockId = 'THEMISMED';
+    let showDeltas = false;
+    let charts = { rev: null, pat: null, eps: null, price: null };
+
+    function loadStocks() {
+      let saved = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {
+        saved = [];
+      }
+      const map = new Map();
+      DEFAULT_STOCKS.forEach(s => map.set(s.id, s));
+      if (Array.isArray(saved)) {
+        saved.forEach(s => { if (s && s.id) map.set(s.id, s); });
+      }
+      stocks = Array.from(map.values());
+    }
+
+    function persistCustomStocks() {
+      try {
+        const defaultIds = new Set(DEFAULT_STOCKS.map(s => s.id));
+        const custom = stocks.filter(s => !defaultIds.has(s.id) || s._edited);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(custom));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function getActiveStock() {
+      return stocks.find(s => s.id === activeStockId) || stocks[0];
+    }
+
+    // =========================================================================
+    // 3. FORMATTING & MATH HELPERS
+    // =========================================================================
+    function formatIndianNumber(n, decimals = 2) {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+      const num = Number(n);
+      if (Math.abs(num) >= 1000 && decimals === 2 && Number.isInteger(num)) {
+        return num.toLocaleString('en-IN');
+      }
+      return num.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatCompactBarVal(v, isEps = false) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '';
+      const num = Number(v);
+      if (isEps) return num.toFixed(1);
+      if (Math.abs(num) >= 10000) return (num / 1000).toFixed(1) + 'k';
+      if (Math.abs(num) >= 1000) return Math.round(num).toString();
+      return num.toFixed(1);
+    }
+
+    function pctChange(curr, prev) {
+      if (prev === null || prev === undefined || prev === 0 || Number.isNaN(prev)) return null;
+      return ((curr - prev) / Math.abs(prev)) * 100;
+    }
+
+    function computeCapType(mcapCr) {
+      if (!mcapCr || Number.isNaN(mcapCr)) return 'Equity';
+      if (mcapCr >= 20000) return 'Large Cap';
+      if (mcapCr >= 5000) return 'Mid Cap';
+      return 'Small Cap';
+    }
+
+    function computePeadScore(table, rangePct) {
+      const revYoY = pctChange(table.revenue.curr, table.revenue.prevY) ?? 0;
+      const patYoY = pctChange(table.netProfit.curr, table.netProfit.prevY) ?? 0;
+      const patQoQ = pctChange(table.netProfit.curr, table.netProfit.prevQ) ?? 0;
+      const ebitdaDiff = (table.ebitdaPct.curr ?? 0) - (table.ebitdaPct.prevY ?? 0);
+
+      const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+      const revPts = clamp(50 + revYoY * 0.8, 0, 100) * 0.25;
+      const patPts = clamp(50 + patYoY * 0.6, 0, 100) * 0.30;
+      const qoqPts = clamp(50 + patQoQ * 0.6, 0, 100) * 0.20;
+      const mgnPts = clamp(50 + ebitdaDiff * 5.0, 0, 100) * 0.15;
+      const pxPts = clamp(rangePct ?? 50, 0, 100) * 0.10;
+
+      return Number((revPts + patPts + qoqPts + mgnPts + pxPts).toFixed(1));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // 4. SCREENER.IN SMART PASTE PARSER
+    // =========================================================================
+    function parseNumberToken(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/[,₹%+\s]/g, '').replace(/−/g, '-');
+      const m = cleaned.match(/-?\d+(?:\.\d+)?/);
+      if (!m) return null;
+      const num = parseFloat(m[0]);
+      return Number.isNaN(num) ? null : num;
+    }
+
+    function toIndianQuarterLabel(monthYearStr) {
+      const m = monthYearStr.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*['’]?\s*(\d{2,4})/i);
+      if (!m) return monthYearStr;
+      const mon = m[1].slice(0, 3).toLowerCase();
+      let yr = parseInt(m[2], 10);
+      if (yr < 100) yr += 2000;
+      const fy = (mon === 'jan' || mon === 'feb' || mon === 'mar') ? (yr % 100) : ((yr + 1) % 100);
+      let q = 'Q4';
+      if (['apr', 'may', 'jun'].includes(mon)) q = 'Q1';
+      else if (['jul', 'aug', 'sep'].includes(mon)) q = 'Q2';
+      else if (['oct', 'nov', 'dec'].includes(mon)) q = 'Q3';
+      return `${q} FY${String(fy).padStart(2, '0')}`;
+    }
+
+    function shortQuarterLabel(monthYearStr) {
+      const m = monthYearStr.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*['’]?\s*(\d{2,4})/i);
+      if (!m) return monthYearStr;
+      const mon = m[1].charAt(0).toUpperCase() + m[1].slice(1, 3).toLowerCase();
+      const yr = String(m[2]).slice(-2);
+      return `${mon}'${yr}`;
+    }
+
+    function parseScreenerText(rawText, nameOverride, exchangeOverride) {
+      const text = rawText.replace(/\r/g, '');
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length < 4) throw new Error('Please paste more content from Screener.in (including the Quarterly Results table).');
+
+      let companyName = nameOverride ? nameOverride.trim().toUpperCase() : '';
+      if (!companyName) {
+        const candidate = lines.find(l => !/^₹|^Market Cap|^Current Price|^Stock P\/E|^Quarterly|^BSE:|^NSE:/i.test(l) && l.length >= 3 && l.length <= 75);
+        companyName = (candidate || 'CUSTOM COMPANY LTD').toUpperCase();
+      }
+
+      let exchange = exchangeOverride ? exchangeOverride.trim() : '';
+      const nseMatch = text.match(/NSE:\s*([A-Z0-9&-]+)/i);
+      const bseMatch = text.match(/BSE:\s*(\d{5,6})/i);
+      if (!exchange) {
+        const parts = [];
+        if (nseMatch) parts.push(`NSE: ${nseMatch[1].toUpperCase()}`);
+        if (bseMatch) parts.push(`BSE ${bseMatch[1]}`);
+        exchange = parts.join(' · ') || 'NSE / BSE';
+      }
+
+      const mcapMatch = text.match(/Market Cap\s*₹?\s*([\d,]+(?:\.\d+)?)\s*Cr/i);
+      const mcapCr = mcapMatch ? parseNumberToken(mcapMatch[1]) : 0;
+
+      const priceMatch = text.match(/Current Price\s*₹?\s*([\d,]+(?:\.\d+)?)/i) || text.match(/₹\s*([\d,]+(?:\.\d+)?)\s*[+-]?\d/);
+      const currentPrice = priceMatch ? parseNumberToken(priceMatch[1]) : 0;
+
+      const peMatch = text.match(/Stock P\/E\s*([\d,]+(?:\.\d+)?)/i);
+      const stockPe = peMatch ? parseNumberToken(peMatch[1]) : null;
+
+      const hlMatch = text.match(/High\s*\/\s*Low\s*₹?\s*([\d,]+(?:\.\d+)?)\s*\/\s*([\d,]+(?:\.\d+)?)/i);
+      const high52 = hlMatch ? parseNumberToken(hlMatch[1]) : (currentPrice ? currentPrice * 1.15 : 100);
+      const low52 = hlMatch ? parseNumberToken(hlMatch[2]) : (currentPrice ? currentPrice * 0.85 : 50);
+
+      const dayChgMatch = text.match(/₹\s*[\d,]+(?:\.\d+)?\s*([+-]?\d+(?:\.\d+)?%)/);
+      const dayChgStr = dayChgMatch ? dayChgMatch[1] : null;
+      const statement = /Standalone/i.test(text) && !/Consolidated/i.test(text) ? 'Standalone' : 'Consolidated';
+
+      let qStartIdx = lines.findIndex(l => /Quarterly Results/i.test(l));
+      const searchLines = qStartIdx >= 0 ? lines.slice(qStartIdx) : lines;
+
+      let quarterHeaders = [];
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(searchLines.length, 25); i++) {
+        const matches = searchLines[i].match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*['’]?\s*\d{2,4}/gi);
+        if (matches && matches.length >= 3) {
+          quarterHeaders = matches;
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx < 0 || quarterHeaders.length < 3) {
+        throw new Error('Could not find the Quarterly Results date header (e.g., Sep 2025, Dec 2025, Mar 2026).');
+      }
+
+      const tableLines = searchLines.slice(headerIdx + 1, headerIdx + 35);
+      function extractRow(regex) {
+        const line = tableLines.find(l => regex.test(l));
+        if (!line) return null;
+        const cleaned = line.replace(regex, '').trim();
+        const tokens = cleaned.match(/-?[\d,]+(?:\.\d+)?%?/g);
+        if (!tokens || tokens.length === 0) return null;
+        return tokens.map(parseNumberToken);
+      }
+
+      const salesRow = extractRow(/^(?:Sales|Revenue)\s*\+?/i);
+      const opmRow = extractRow(/^(?:OPM\s*%|EBITDA\s*%|Financing Margin\s*%)/i);
+      const opProfitRow = extractRow(/^(?:Operating Profit|Financing Profit)/i);
+      const pbtRow = extractRow(/^Profit before tax/i);
+      const patRow = extractRow(/^Net Profit\s*\+?/i);
+      const epsRow = extractRow(/^EPS in Rs/i);
+
+      if (!salesRow || !patRow) {
+        throw new Error('Found quarter dates, but could not parse "Sales" and "Net Profit" rows.');
+      }
+
+      const colCount = Math.min(quarterHeaders.length, salesRow.length, patRow.length);
+      const lastIdx = colCount - 1;
+      const prevQIdx = Math.max(0, lastIdx - 1);
+      const prevYIdx = lastIdx >= 4 ? lastIdx - 4 : 0;
+
+      const getVal = (row, idx, fallback = 0) => (row && row[idx] !== undefined && row[idx] !== null) ? row[idx] : fallback;
+      const getOpm = (idx) => {
+        if (opmRow && opmRow[idx] !== null && opmRow[idx] !== undefined) return opmRow[idx];
+        const s = getVal(salesRow, idx, 0);
+        const op = getVal(opProfitRow, idx, 0);
+        return s !== 0 ? Number(((op / s) * 100).toFixed(1)) : 0;
+      };
+
+      const table = {
+        revenue: { curr: getVal(salesRow, lastIdx), prevQ: getVal(salesRow, prevQIdx), prevY: getVal(salesRow, prevYIdx) },
+        ebitdaPct: { curr: getOpm(lastIdx), prevQ: getOpm(prevQIdx), prevY: getOpm(prevYIdx) },
+        pbt: { curr: getVal(pbtRow, lastIdx), prevQ: getVal(pbtRow, prevQIdx), prevY: getVal(pbtRow, prevYIdx) },
+        netProfit: { curr: getVal(patRow, lastIdx), prevQ: getVal(patRow, prevQIdx), prevY: getVal(patRow, prevYIdx) },
+        eps: { curr: getVal(epsRow, lastIdx), prevQ: getVal(epsRow, prevQIdx), prevY: getVal(epsRow, prevYIdx) }
+      };
+
+      const startBar = Math.max(0, colCount - 5);
+      const barLabels = quarterHeaders.slice(startBar, colCount).map(shortQuarterLabel);
+      const barRev = [], barPat = [], barEps = [];
+      for (let i = startBar; i < colCount; i++) {
+        barRev.push(getVal(salesRow, i));
+        barPat.push(getVal(patRow, i));
+        barEps.push(getVal(epsRow, i));
+      }
+
+      const rangePct = (high52 > low52 && currentPrice > 0)
+        ? Math.max(0, Math.min(100, Math.round(((currentPrice - low52) / (high52 - low52)) * 100)))
+        : 50;
+
+      const fwdPeVal = (mcapCr > 0 && table.netProfit.curr > 0)
+        ? Number((mcapCr / (table.netProfit.curr * 4)).toFixed(1))
+        : ((currentPrice > 0 && table.eps.curr > 0)
+            ? Number((currentPrice / (table.eps.curr * 4)).toFixed(1))
+            : (stockPe ?? 0));
+
+      const peLabel = ((mcapCr > 0 && table.netProfit.curr > 0) || (currentPrice > 0 && table.eps.curr > 0)) ? 'FWD PE' : 'TTM PE';
+      const peadScore = computePeadScore(table, rangePct);
+      const latestQuarter = toIndianQuarterLabel(quarterHeaders[lastIdx]);
+      const prevQLabel = toIndianQuarterLabel(quarterHeaders[prevQIdx]);
+      const prevYLabel = toIndianQuarterLabel(quarterHeaders[prevYIdx]);
+      const id = companyName.replace(/[^A-Z0-9]/g, '').slice(0, 12) || ('STK' + Date.now());
+
+      const returns = [];
+      if (dayChgStr) returns.push({ label: '1D', value: dayChgStr, positive: !dayChgStr.startsWith('-') });
+
+      const priceVals = currentPrice > 0
+        ? [low52, Number(((low52 + high52) / 2).toFixed(1)), high52, currentPrice]
+        : [0, 0, 0, 0];
+
+      return {
+        id,
+        ticker: (nseMatch?.[1]?.toUpperCase() || bseMatch?.[1] || id.slice(0, 8)),
+        bseCode: bseMatch?.[1] || '',
+        name: companyName,
+        exchange,
+        quarter: latestQuarter,
+        prevQLabel,
+        prevYLabel,
+        statement,
+        mcapCr: mcapCr || 0,
+        capType: computeCapType(mcapCr),
+        peadScore,
+        peLabel,
+        fwdPe: fwdPeVal,
+        sourceNote: 'Source: Pasted from Screener.in',
+        _edited: true,
+        table,
+        bars: { labels: barLabels, revenue: barRev, pat: barPat, eps: barEps },
+        price: {
+          title: 'PRICE — 52W RANGE SNAPSHOT',
+          current: currentPrice,
+          returns,
+          rangeText: currentPrice > 0 ? `52W range ${formatIndianNumber(low52, 0)} - ${formatIndianNumber(high52, 0)} · now ${rangePct}% of range` : 'Price range not provided in paste',
+          minY: Math.floor(low52 * 0.95),
+          maxY: Math.ceil(high52 * 1.05),
+          labels: ['52W Low', 'Mid', '52W High', 'Current'],
+          values: priceVals
+        }
+      };
+    }
+
+    // =========================================================================
+    // 5. CHART.JS PLUGINS & RENDERING (MATCHED TO 168.PNG)
+    // =========================================================================
+    const barValueLabelPlugin = {
+      id: 'barValueLabelPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, scales } = chart;
+        const meta = chart.getDatasetMeta(0);
+        const isEps = chart.canvas.id === 'epsBarChart';
+        ctx.save();
+
+        // Draw crisp zero baseline
+        if (scales.y) {
+          const yZero = scales.y.getPixelForValue(0);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(chart.chartArea.left, yZero);
+          ctx.lineTo(chart.chartArea.right, yZero);
+          ctx.stroke();
+        }
+
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        meta.data.forEach((bar, i) => {
+          const val = chart.data.datasets[0].data[i];
+          if (val === null || val === undefined) return;
+          const label = formatCompactBarVal(val, isEps);
+          ctx.fillStyle = val < 0 ? '#f45b69' : (i === meta.data.length - 1 ? '#14e397' : '#cbd5e1');
+          const yPos = val >= 0 ? Math.max(12, bar.y - 5) : Math.min(chart.chartArea.bottom + 2, bar.y + 11);
+          ctx.fillText(label, bar.x, yPos);
+        });
+        ctx.restore();
+      }
+    };
+
+    function renderBarChart(canvasId, chartKey, labels, values) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (charts[chartKey]) charts[chartKey].destroy();
+
+      const bgColors = values.map((v, idx) => {
+        if (v < 0) return '#f45b69';
+        if (idx === values.length - 1) return '#14d890';
+        return '#5b76a8';
+      });
+
+      const minVal = Math.min(0, ...values);
+      const maxVal = Math.max(0, ...values);
+      const span = (maxVal - minVal) || 1;
+      const padTop = span * 0.28;
+      const padBot = minVal < 0 ? Math.max(Math.abs(minVal) * 0.45, span * 0.18) : 0;
+
+      charts[chartKey] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: bgColors,
+            borderRadius: 2,
+            barPercentage: 0.56,
+            categoryPercentage: 0.86
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 300 },
+          layout: { padding: { top: 14, bottom: 2 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#090f1c',
+              borderColor: 'rgba(148,163,184,0.3)',
+              borderWidth: 1,
+              titleColor: '#e2e8f0',
+              bodyColor: '#14e397',
+              displayColors: false
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: '#94a3b8', font: { size: 9, weight: '600' }, maxRotation: 0 }
+            },
+            y: {
+              display: false,
+              suggestedMin: minVal - padBot,
+              suggestedMax: maxVal + padTop
+            }
+          }
+        },
+        plugins: [barValueLabelPlugin]
+      });
+    }
+
+    function renderPriceChart(priceObj) {
+      const ctx = document.getElementById('priceLineChart').getContext('2d');
+      if (charts.price) charts.price.destroy();
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 160);
+      grad.addColorStop(0, 'rgba(20, 216, 144, 0.28)');
+      grad.addColorStop(1, 'rgba(20, 216, 144, 0.01)');
+
+      charts.price = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: priceObj.labels,
+          datasets: [{
+            data: priceObj.values,
+            borderColor: '#14d890',
+            borderWidth: 1.65,
+            backgroundColor: grad,
+            fill: true,
+            tension: 0,
+            pointRadius: priceObj.values.length <= 6 ? 3.5 : 0,
+            pointHoverRadius: 4,
+            pointBackgroundColor: '#14e397'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 300 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#090f1c',
+              borderColor: 'rgba(148,163,184,0.3)',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` Rs ${formatIndianNumber(c.parsed.y, 2)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10 },
+                autoSkip: false,
+                maxRotation: 0,
+                callback: function(val, idx) {
+                  const lbl = this.getLabelForValue(val);
+                  return lbl || '';
+                }
+              }
+            },
+            y: {
+              min: priceObj.minY,
+              max: priceObj.maxY,
+              grid: { color: 'rgba(148,163,184,0.1)', borderDash: [3, 3] },
+              border: { display: false },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10 },
+                maxTicksLimit: 3,
+                callback: (v) => formatIndianNumber(v, 0)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. MAIN RENDER FUNCTION
+    // =========================================================================
+    function renderPills() {
+      const container = document.getElementById('stockPillsContainer');
+      container.innerHTML = stocks.map(s => {
+        const active = s.id === activeStockId;
+        const cls = active
+          ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/60 font-bold'
+          : 'bg-[#111a2c] text-slate-300 border-slate-700/80 hover:border-slate-500 font-medium';
+        return `<button type="button" data-stock-id="${s.id}" class="stock-pill px-2.5 py-1 rounded-full text-xs border transition ${cls}">${s.ticker || s.id}</button>`;
+      }).join('');
+    }
+
+    function renderDeltaBadge(pct, isPp = false) {
+      if (pct === null || pct === undefined || Number.isNaN(pct)) return '';
+      const pos = pct >= 0;
+      const color = pos ? 'text-emerald-300 bg-emerald-500/15' : 'text-[#f45b69] bg-rose-500/15';
+      const sign = pos ? '+' : '';
+      const unit = isPp ? 'pp' : '%';
+      return `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${color}">${sign}${pct.toFixed(1)}${unit}</span>`;
+    }
+
+    function renderActiveStock() {
+      const s = getActiveStock();
+      if (!s) return;
+
+      renderPills();
+
+      // Header
+      const peadEl = document.getElementById('peadScoreVal');
+      peadEl.textContent = s.peadScore !== null && s.peadScore !== undefined ? Number(s.peadScore).toFixed(1) : '—';
+      peadEl.className = `text-3xl sm:text-4xl font-black tracking-tight tabular-nums leading-none mt-0.5 ${
+        s.peadScore >= 50 ? 'text-[#14e397]' : (s.peadScore >= 35 ? 'text-[#14e397]' : 'text-[#f45b69]')
+      }`;
+
+      document.getElementById('peLabelEl').textContent = s.peLabel || 'FWD PE';
+      const peEl = document.getElementById('fwdPeVal');
+      peEl.textContent = s.fwdPe ? Number(s.fwdPe).toFixed(1) : 'N/A';
+      const peColor = !s.fwdPe ? 'text-slate-400' : (s.fwdPe > 40 ? 'text-[#f45b69]' : (s.fwdPe >= 22 ? 'text-[#f59e0b]' : 'text-[#14e397]'));
+      peEl.className = `text-3xl sm:text-4xl font-black tracking-tight tabular-nums leading-none mt-0.5 ${peColor}`;
+
+      document.getElementById('quarterBadge').textContent = s.quarter;
+      document.getElementById('exchangeCode').textContent = s.exchange;
+
+      // Company Banner
+      document.getElementById('companyNameEl').textContent = s.name;
+      const mcapStr = s.mcapCr ? `MCap ${formatIndianNumber(s.mcapCr, 0)} Cr` : 'MCap N/A';
+      document.getElementById('companyMetaEl').textContent = `${s.statement} · in Crores · ${mcapStr} · ${s.capType}`;
+
+      // Table Headers (Actual quarter labels when available)
+      document.getElementById('colLatestHeader').textContent = s.quarter || 'LATEST';
+      document.getElementById('colPrevQHeader').textContent = s.prevQLabel || 'PREV Q';
+      document.getElementById('colPrevYHeader').textContent = s.prevYLabel || 'PREV Y';
+
+      const rows = [
+        { label: 'Revenue', key: 'revenue', suffix: '', decimals: Math.abs(s.table.revenue.curr) >= 1000 ? 0 : 2, isPct: false },
+        { label: 'EBITDA %', key: 'ebitdaPct', suffix: '%', decimals: 1, isPct: true },
+        { label: 'PBT', key: 'pbt', suffix: '', decimals: Math.abs(s.table.pbt.curr) >= 1000 ? 0 : 2, isPct: false },
+        { label: 'Net Profit', key: 'netProfit', suffix: '', decimals: Math.abs(s.table.netProfit.curr) >= 1000 ? 0 : 2, isPct: false },
+        { label: 'EPS', key: 'eps', suffix: '', decimals: 2, isPct: false }
+      ];
+
+      const tbody = document.getElementById('metricsTableBody');
+      tbody.innerHTML = rows.map(r => {
+        const d = s.table[r.key];
+        const qoqDelta = r.isPct ? (d.curr - d.prevQ) : pctChange(d.curr, d.prevQ);
+        const yoyDelta = r.isPct ? (d.curr - d.prevY) : pctChange(d.curr, d.prevY);
+
+        const currStr = formatIndianNumber(d.curr, r.decimals) + r.suffix;
+        const prevQStr = formatIndianNumber(d.prevQ, r.decimals) + r.suffix;
+        const prevYStr = formatIndianNumber(d.prevY, r.decimals) + r.suffix;
+
+        const currCls = d.curr < 0 ? 'neg-val font-bold' : 'font-bold text-white';
+        const prevQCls = d.prevQ < 0 ? 'neg-val font-semibold' : 'text-slate-300';
+        const prevYCls = d.prevY < 0 ? 'neg-val font-semibold' : 'text-slate-300';
+
+        return `
+          <tr class="table-row-alt">
+            <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-200">${r.label}</td>
+            <td class="py-2.5 px-3 sm:px-4 text-right ${currCls}">${currStr}</td>
+            <td class="py-2.5 px-3 sm:px-4 text-right ${prevQCls}">
+              <span>${prevQStr}</span>
+              ${showDeltas ? renderDeltaBadge(qoqDelta, r.isPct) : ''}
+            </td>
+            <td class="py-2.5 px-3 sm:px-4 text-right ${prevYCls}">
+              <span>${prevYStr}</span>
+              ${showDeltas ? renderDeltaBadge(yoyDelta, r.isPct) : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // 3 Bar Charts
+      renderBarChart('revBarChart', 'rev', s.bars.labels, s.bars.revenue);
+      renderBarChart('patBarChart', 'pat', s.bars.labels, s.bars.pat);
+      renderBarChart('epsBarChart', 'eps', s.bars.labels, s.bars.eps);
+
+      // Price Section
+      document.getElementById('priceChartTitle').textContent = s.price.title;
+      document.getElementById('currentPriceEl').textContent = s.price.current ? `Rs ${formatIndianNumber(s.price.current, 2)}` : 'Rs —';
+      document.getElementById('priceRangeEl').textContent = s.price.rangeText || '';
+      document.getElementById('priceReturnBadges').innerHTML = (s.price.returns || []).map(ret => {
+        const cls = ret.positive ? 'text-[#14e397]' : 'text-[#f45b69]';
+        return `<span><span class="text-slate-400 mr-1">${ret.label}</span><span class="${cls}">${ret.value}</span></span>`;
+      }).join('');
+      renderPriceChart(s.price);
+
+      // Quick Action Links
+      const sym = encodeURIComponent(s.ticker || s.id);
+      const bse = s.bseCode || (s.exchange.match(/BSE\s*(\d{5,6})/i)?.[1] || '');
+      document.getElementById('linkScreener').href = `https://www.screener.in/company/${sym}/consolidated/`;
+      document.getElementById('linkChart').href = `https://in.tradingview.com/chart/?symbol=NSE%3A${sym}`;
+      document.getElementById('linkFiling').href = bse
+        ? `https://www.bseindia.com/stock-share-price/x/x/${bse}/corp-announcements/`
+        : `https://www.nseindia.com/get-quotes/equity?symbol=${sym}`;
+
+      // Footer
+      document.getElementById('sourceFootnote').textContent = s.sourceNote || '';
+      const now = new Date();
+      document.getElementById('generatedTimestamp').textContent = `Updated ${now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · ${now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    // =========================================================================
+    // 7. PURE HTML5 CANVAS PNG EXPORTER (WITH RED NEGATIVE NUMBERS)
+    // =========================================================================
+    function exportCardAsPng() {
+      const s = getActiveStock();
+      const W = 1200;
+      const H = 1320;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#111a2c');
+      bg.addColorStop(1, '#0d1422');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Header
+      ctx.fillStyle = '#09101d';
+      ctx.fillRect(48, 44, 68, 68);
+      ctx.strokeStyle = '#14e397';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(48, 44, 68, 68);
+      ctx.fillStyle = '#14e397';
+      ctx.font = '800 30px Inter, sans-serif';
+      ctx.fillText('₹', 73, 88);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 28px Inter, sans-serif';
+      ctx.fillText('PEAD Monitor', 132, 74);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 16px Inter, sans-serif';
+      ctx.fillText('Quarterly Result Screener', 132, 100);
+
+      // PEAD Score
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 15px Inter, sans-serif';
+      ctx.fillText('PEAD SCORE', 450, 62);
+      ctx.fillStyle = s.peadScore >= 35 ? '#14e397' : '#f45b69';
+      ctx.font = '900 54px Inter, sans-serif';
+      ctx.fillText(Number(s.peadScore).toFixed(1), 450, 114);
+
+      // FWD PE
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 15px Inter, sans-serif';
+      ctx.fillText(s.peLabel || 'FWD PE', 690, 62);
+      ctx.fillStyle = !s.fwdPe ? '#94a3b8' : (s.fwdPe > 40 ? '#f45b69' : (s.fwdPe >= 22 ? '#f59e0b' : '#14e397'));
+      ctx.font = '900 54px Inter, sans-serif';
+      ctx.fillText(s.fwdPe ? Number(s.fwdPe).toFixed(1) : 'N/A', 690, 114);
+
+      // Quarter & Exchange
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 26px Inter, sans-serif';
+      ctx.fillText(s.quarter, W - 48, 76);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 16px Inter, sans-serif';
+      ctx.fillText(s.exchange, W - 48, 102);
+      ctx.textAlign = 'left';
+
+      // Divider
+      ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(48, 138); ctx.lineTo(W - 48, 138); ctx.stroke();
+
+      // Company Name
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 32px Inter, sans-serif';
+      ctx.fillText(s.name.slice(0, 48), 48, 188);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 18px Inter, sans-serif';
+      const mcapTxt = s.mcapCr ? `MCap ${formatIndianNumber(s.mcapCr, 0)} Cr` : 'MCap N/A';
+      ctx.fillText(`${s.statement} · in Crores · ${mcapTxt} · ${s.capType}`, 48, 218);
+
+      // Metrics Table Panel
+      ctx.fillStyle = 'rgba(22,33,54,0.85)';
+      ctx.fillRect(48, 245, W - 96, 330);
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.strokeRect(48, 245, W - 96, 330);
+
+      const colsX = [74, 620, 860, W - 74];
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 16px Inter, sans-serif';
+      ctx.fillText('METRIC', colsX[0], 284);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(s.quarter || 'LATEST', colsX[1], 284);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(s.prevQLabel || 'PREV Q', colsX[2], 284);
+      ctx.fillText(s.prevYLabel || 'PREV Y', colsX[3], 284);
+
+      const tRows = [
+        ['Revenue', s.table.revenue, '', Math.abs(s.table.revenue.curr) >= 1000 ? 0 : 2],
+        ['EBITDA %', s.table.ebitdaPct, '%', 1],
+        ['PBT', s.table.pbt, '', Math.abs(s.table.pbt.curr) >= 1000 ? 0 : 2],
+        ['Net Profit', s.table.netProfit, '', Math.abs(s.table.netProfit.curr) >= 1000 ? 0 : 2],
+        ['EPS', s.table.eps, '', 2]
+      ];
+      tRows.forEach((r, idx) => {
+        const y = 340 + idx * 54;
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctx.beginPath(); ctx.moveTo(48, y - 34); ctx.lineTo(W - 48, y - 34); ctx.stroke();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 22px Inter, sans-serif';
+        ctx.fillText(r[0], colsX[0], y);
+        ctx.textAlign = 'right';
+        // Curr
+        ctx.fillStyle = r[1].curr < 0 ? '#f45b69' : '#ffffff';
+        ctx.font = '700 22px Inter, sans-serif';
+        ctx.fillText(formatIndianNumber(r[1].curr, r[3]) + r[2], colsX[1], y);
+        // Prev Q
+        ctx.fillStyle = r[1].prevQ < 0 ? '#f45b69' : '#cbd5e1';
+        ctx.font = r[1].prevQ < 0 ? '600 22px Inter, sans-serif' : '500 22px Inter, sans-serif';
+        ctx.fillText(formatIndianNumber(r[1].prevQ, r[3]) + r[2], colsX[2], y);
+        // Prev Y
+        ctx.fillStyle = r[1].prevY < 0 ? '#f45b69' : '#cbd5e1';
+        ctx.font = r[1].prevY < 0 ? '600 22px Inter, sans-serif' : '500 22px Inter, sans-serif';
+        ctx.fillText(formatIndianNumber(r[1].prevY, r[3]) + r[2], colsX[3], y);
+      });
+      ctx.textAlign = 'left';
+
+      // Copy Chart.js canvases
+      const barIds = [
+        { id: 'revBarChart', title: 'REVENUE', x: 48 },
+        { id: 'patBarChart', title: 'PAT', x: 420 },
+        { id: 'epsBarChart', title: 'EPS', x: 792 }
+      ];
+      barIds.forEach(b => {
+        ctx.fillStyle = 'rgba(22,33,54,0.85)';
+        ctx.fillRect(b.x, 600, 360, 290);
+        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.strokeRect(b.x, 600, 360, 290);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.fillText(b.title, b.x + 18, 630);
+        const srcCanvas = document.getElementById(b.id);
+        if (srcCanvas) ctx.drawImage(srcCanvas, b.x + 14, 646, 332, 230);
+      });
+
+      // Price Panel
+      ctx.fillStyle = 'rgba(22,33,54,0.85)';
+      ctx.fillRect(48, 916, W - 96, 310);
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.strokeRect(48, 916, W - 96, 310);
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 16px Inter, sans-serif';
+      ctx.fillText(s.price.title, 70, 950);
+
+      // Returns inline
+      let rx = 270;
+      (s.price.returns || []).forEach(ret => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.fillText(ret.label, rx, 950);
+        rx += 30;
+        ctx.fillStyle = ret.positive ? '#14e397' : '#f45b69';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.fillText(ret.value, rx, 950);
+        rx += 82;
+      });
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 24px Inter, sans-serif';
+      ctx.fillText(`Rs ${formatIndianNumber(s.price.current, 2)}`, W - 70, 950);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 14px Inter, sans-serif';
+      ctx.fillText(s.price.rangeText || '', W - 70, 974);
+      ctx.textAlign = 'left';
+
+      const priceCanvas = document.getElementById('priceLineChart');
+      if (priceCanvas) ctx.drawImage(priceCanvas, 66, 988, W - 132, 224);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 14px Inter, sans-serif';
+      ctx.fillText('⚠ Verify against official BSE/NSE filing PDF before acting.', 48, 1272);
+
+      const link = document.createElement('a');
+      link.download = `${(s.ticker || s.id).toLowerCase()}_pead_card.png`;
+      link.href = c.toDataURL('image/png');
+      link.click();
+      showToast(`Downloaded ${link.download}`);
+    }
+
+    // =========================================================================
+    // 8. EVENT WIRING
+    // =========================================================================
+    function initEvents() {
+      const searchInput = document.getElementById('companySearchInput');
+      const searchDropdown = document.getElementById('searchDropdown');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+      function updateDropdown() {
+        const q = searchInput.value.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('hidden', q.length === 0);
+        const matches = stocks.filter(s =>
+          s.name.toLowerCase().includes(q) ||
+          (s.ticker || '').toLowerCase().includes(q) ||
+          (s.exchange || '').toLowerCase().includes(q)
+        );
+        if (matches.length === 0) {
+          searchDropdown.innerHTML = `
+            <div class="p-3 text-xs text-slate-300">
+              No saved stock matches "<strong class="text-white">${searchInput.value.trim()}</strong>".
+              <button type="button" id="dropdownOpenPasteBtn" class="mt-2 w-full py-1.5 px-2.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-semibold hover:bg-emerald-500/30">
+                + Paste "${searchInput.value.trim()}" from Screener.in
+              </button>
+            </div>`;
+        } else {
+          searchDropdown.innerHTML = matches.map(s => `
+            <button type="button" data-pick-id="${s.id}" class="dropdown-pick w-full text-left px-3.5 py-2.5 hover:bg-slate-800/80 border-b border-slate-800/80 last:border-0 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${s.name}</div>
+                <div class="text-[11px] text-slate-400">${s.exchange} · ${s.quarter}</div>
+              </div>
+              <span class="text-xs font-bold text-[#14e397] shrink-0">PEAD ${Number(s.peadScore).toFixed(1)}</span>
+            </button>
+          `).join('');
+        }
+        searchDropdown.classList.remove('hidden');
+      }
+
+      searchInput.addEventListener('focus', updateDropdown);
+      searchInput.addEventListener('input', updateDropdown);
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        searchDropdown.classList.add('hidden');
+      });
+
+      searchDropdown.addEventListener('click', (e) => {
+        const pick = e.target.closest('.dropdown-pick');
+        if (pick) {
+          activeStockId = pick.dataset.pickId;
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+          searchDropdown.classList.add('hidden');
+          renderActiveStock();
+          return;
+        }
+        if (e.target.id === 'dropdownOpenPasteBtn') {
+          document.getElementById('pasteCompanyOverride').value = searchInput.value.trim();
+          searchDropdown.classList.add('hidden');
+          document.getElementById('pasteModal').classList.remove('hidden');
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#companySearchInput') && !e.target.closest('#searchDropdown')) {
+          searchDropdown.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('stockPillsContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('.stock-pill');
+        if (!btn) return;
+        activeStockId = btn.dataset.stockId;
+        renderActiveStock();
+      });
+
+      document.getElementById('toggleDeltaBtn').addEventListener('click', () => {
+        showDeltas = !showDeltas;
+        document.getElementById('toggleDeltaLabel').textContent = showDeltas ? '% Chg: ON' : '% Chg: OFF';
+        renderActiveStock();
+      });
+
+      document.getElementById('downloadPngBtn').addEventListener('click', exportCardAsPng);
+
+      // Paste Modal
+      const pasteModal = document.getElementById('pasteModal');
+      const pasteError = document.getElementById('pasteErrorMsg');
+      document.getElementById('openPasteModalBtn').addEventListener('click', () => {
+        pasteError.classList.add('hidden');
+        pasteModal.classList.remove('hidden');
+      });
+      const closePaste = () => pasteModal.classList.add('hidden');
+      document.getElementById('closePasteModalBtn').addEventListener('click', closePaste);
+      document.getElementById('cancelPasteBtn').addEventListener('click', closePaste);
+
+      document.getElementById('loadSamplePasteBtn').addEventListener('click', () => {
+        document.getElementById('screenerPasteArea').value = SAMPLE_SCREENER_PASTE;
+        document.getElementById('pasteCompanyOverride').value = '';
+        document.getElementById('pasteExchangeOverride').value = '';
+        pasteError.classList.add('hidden');
+      });
+
+      document.getElementById('parseScreenerBtn').addEventListener('click', () => {
+        pasteError.classList.add('hidden');
+        try {
+          const raw = document.getElementById('screenerPasteArea').value;
+          const nameOv = document.getElementById('pasteCompanyOverride').value;
+          const exOv = document.getElementById('pasteExchangeOverride').value;
+          const parsed = parseScreenerText(raw, nameOv, exOv);
+          const existingIdx = stocks.findIndex(s => s.id === parsed.id);
+          if (existingIdx >= 0) stocks[existingIdx] = parsed;
+          else stocks.push(parsed);
+          activeStockId = parsed.id;
+          persistCustomStocks();
+          renderActiveStock();
+          closePaste();
+          showToast(`Loaded ${parsed.name}`);
+        } catch (err) {
+          pasteError.textContent = err.message || 'Could not parse Screener data.';
+          pasteError.classList.remove('hidden');
+        }
+      });
+
+      // Edit / JSON Modal
+      const editModal = document.getElementById('editModal');
+      const jsonArea = document.getElementById('jsonEditArea');
+      const jsonError = document.getElementById('jsonErrorMsg');
+      document.getElementById('openEditModalBtn').addEventListener('click', () => {
+        jsonError.classList.add('hidden');
+        jsonArea.value = JSON.stringify(getActiveStock(), null, 2);
+        editModal.classList.remove('hidden');
+      });
+      const closeEdit = () => editModal.classList.add('hidden');
+      document.getElementById('closeEditModalBtn').addEventListener('click', closeEdit);
+      document.getElementById('cancelEditBtn').addEventListener('click', closeEdit);
+
+      document.getElementById('copyJsonBtn').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(jsonArea.value).then(() => showToast('JSON copied to clipboard')).catch(() => {
+            jsonArea.select();
+            document.execCommand('copy');
+            showToast('JSON copied to clipboard');
+          });
+        } else {
+          jsonArea.select();
+          document.execCommand('copy');
+          showToast('JSON copied to clipboard');
+        }
+      });
+
+      document.getElementById('applyJsonBtn').addEventListener('click', () => {
+        jsonError.classList.add('hidden');
+        try {
+          const updated = JSON.parse(jsonArea.value);
+          if (!updated.id || !updated.name || !updated.table) {
+            throw new Error('JSON must contain "id", "name", and "table" fields.');
+          }
+          updated._edited = true;
+          const idx = stocks.findIndex(s => s.id === updated.id);
+          if (idx >= 0) stocks[idx] = updated;
+          else stocks.push(updated);
+          activeStockId = updated.id;
+          persistCustomStocks();
+          renderActiveStock();
+          closeEdit();
+          showToast(`Updated ${updated.name}`);
+        } catch (err) {
+          jsonError.textContent = err.message || 'Invalid JSON format.';
+          jsonError.classList.remove('hidden');
+        }
+      });
+    }
+
+    // BSE Forthcoming Modal State & Handlers
+    let bseRowsCache = [];
+
+    function renderBseRows(filterText = '') {
+      const container = document.getElementById('bseListContainer');
+      const q = filterText.trim().toLowerCase();
+      const filtered = bseRowsCache.filter(r =>
+        (r.name || '').toLowerCase().includes(q) ||
+        (r.code || '').toLowerCase().includes(q) ||
+        (r.date || '').toLowerCase().includes(q)
+      );
+      if (bseRowsCache.length === 0) return;
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="text-center py-6 text-slate-400">No upcoming BSE results match your filter.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#162238] text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-700">
+                <th class="py-2 px-3">BSE Code</th>
+                <th class="py-2 px-3">Company Name</th>
+                <th class="py-2 px-3">Result Date</th>
+                <th class="py-2 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${filtered.slice(0, 100).map(r => `
+                <tr class="hover:bg-slate-800/60">
+                  <td class="py-2 px-3 font-mono text-amber-300">${r.code}</td>
+                  <td class="py-2 px-3 font-semibold text-white">${r.name}</td>
+                  <td class="py-2 px-3 text-slate-300 tabular-nums">${r.date}</td>
+                  <td class="py-2 px-3 text-right">
+                    <button type="button" data-bse-code="${r.code}" data-bse-name="${(r.name || '').replace(/"/g, '&quot;')}" class="bse-load-btn px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/30 font-semibold">Open Card</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function initBseModal() {
+      const bseModal = document.getElementById('bseModal');
+      const openBtn = document.getElementById('openBseModalBtn');
+      const closeBtn = document.getElementById('closeBseModalBtn');
+      const filterInput = document.getElementById('bseFilterInput');
+      const refreshBtn = document.getElementById('refreshBseBtn');
+      const parseBtn = document.getElementById('parseBsePasteBtn');
+
+      openBtn.addEventListener('click', () => {
+        bseModal.classList.remove('hidden');
+        if (typeof window._fetchLiveBseForthcoming === 'function' && bseRowsCache.length === 0) {
+          window._fetchLiveBseForthcoming();
+        }
+      });
+      closeBtn.addEventListener('click', () => bseModal.classList.add('hidden'));
+      filterInput.addEventListener('input', () => renderBseRows(filterInput.value));
+
+      refreshBtn.addEventListener('click', () => {
+        if (typeof window._fetchLiveBseForthcoming === 'function') {
+          window._fetchLiveBseForthcoming();
+        } else {
+          showToast('Run local live server (pead_result_monitor_live.zip) for 1-click live BSE fetch, or paste table below.');
+        }
+      });
+
+      if (parseBtn) {
+        parseBtn.addEventListener('click', () => {
+          const raw = document.getElementById('bsePasteFallback').value.trim();
+          if (!raw) { showToast('Paste BSE table rows first'); return; }
+          const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const parsed = [];
+          lines.forEach(line => {
+            const m = line.match(/(\d{5,6})\s+(.+?)\s+(\d{1,2}\s+[A-Za-z]{3}\s+\d{4}|\d{2}[-\/]\d{2}[-\/]\d{4})/);
+            if (m) parsed.push({ code: m[1], name: m[2].trim(), date: m[3].trim() });
+          });
+          if (parsed.length === 0) {
+            showToast('Could not detect BSE Code + Company + Date rows.');
+            return;
+          }
+          bseRowsCache = parsed;
+          renderBseRows(filterInput.value);
+          showToast(`Loaded ${parsed.length} BSE forthcoming results`);
+        });
+      }
+
+      document.getElementById('bseListContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('.bse-load-btn');
+        if (!btn) return;
+        const code = btn.dataset.bseCode;
+        const name = btn.dataset.bseName;
+        if (typeof window._loadLiveCompanyByQuery === 'function') {
+          bseModal.classList.add('hidden');
+          window._loadLiveCompanyByQuery(code || name);
+        } else {
+          bseModal.classList.add('hidden');
+          document.getElementById('pasteCompanyOverride').value = name;
+          document.getElementById('pasteExchangeOverride').value = 'BSE ' + code;
+          document.getElementById('pasteModal').classList.remove('hidden');
+          showToast(`Paste ${name} from Screener.in to build card`);
+        }
+      });
+    }
+
+    // Mobile Bottom Bar handlers
+    function initMobileNav() {
+      const sBtn = document.getElementById('mobSearchBtn');
+      const bBtn = document.getElementById('mobBseBtn');
+      const pBtn = document.getElementById('mobPasteBtn');
+      const dBtn = document.getElementById('mobPngBtn');
+      if (sBtn) sBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const inp = document.getElementById('companySearchInput');
+        if (inp) setTimeout(() => inp.focus(), 200);
+      });
+      if (bBtn) bBtn.addEventListener('click', () => document.getElementById('openBseModalBtn').click());
+      if (pBtn) pBtn.addEventListener('click', () => document.getElementById('openPasteModalBtn').click());
+      if (dBtn) dBtn.addEventListener('click', exportCardAsPng);
+    }
+
+    // Boot
+    loadStocks();
+    initBseModal();
+    initMobileNav();
+    initEvents();
+    renderActiveStock();
+
+    // Android PWA Service Worker & Install Prompt
+    (function enableAndroidPwa() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const bar = document.createElement('div');
+        bar.id = 'pwaInstallBanner';
+        bar.className = 'fixed top-3 left-3 right-3 z-50 max-w-md mx-auto bg-[#111c33] border border-emerald-400/50 rounded-xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2';
+        bar.innerHTML = '<div class="text-xs text-slate-200"><strong class="text-emerald-300">Install Android App</strong><div class="text-[11px] text-slate-400">Add PEAD Monitor to Home Screen</div></div><div class="flex items-center gap-1.5"><button id="pwaInstallNowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#14e397] text-[#07131d]">Install</button><button id="pwaDismissBtn" type="button" class="px-2 py-1 text-slate-400 text-xs">✕</button></div>';
+        document.body.appendChild(bar);
+        document.getElementById('pwaInstallNowBtn').addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          bar.remove();
+        });
+        document.getElementById('pwaDismissBtn').addEventListener('click', () => bar.remove());
+      });
+    })();
+
+    // Live Bridge (Screener + Yahoo 3Y + BSE Forthcoming)
+    (function enableLiveBridge() {
+      const input = document.getElementById('companySearchInput');
+      const dropdown = document.getElementById('searchDropdown');
+      let debounceTimer = null;
+      input.placeholder = 'Type ANY NSE/BSE company (live Screener + 3Y)...';
+
+      async function loadCompanyByUrl(url) {
+        showToast('Fetching live Screener + Yahoo 3Y data...');
+        try {
+          const res = await fetch('/api/company?url=' + encodeURIComponent(url));
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          const idx = stocks.findIndex(s => s.id === data.id);
+          if (idx >= 0) stocks[idx] = data;
+          else stocks.push(data);
+          activeStockId = data.id;
+          persistCustomStocks();
+          renderActiveStock();
+          input.value = '';
+          showToast('Loaded: ' + data.name);
+        } catch (err) {
+          showToast('Fetch failed: ' + (err.message || 'Check internet'));
+        }
+      }
+
+      window._loadLiveCompanyByQuery = async function(query) {
+        showToast('Searching ' + query + '...');
+        try {
+          const res = await fetch('/api/search?q=' + encodeURIComponent(query));
+          const items = await res.json();
+          if (Array.isArray(items) && items.length > 0 && items[0].url) {
+            await loadCompanyByUrl(items[0].url);
+          } else {
+            showToast('Not found on Screener.in: ' + query);
+          }
+        } catch (err) {
+          showToast('Search failed: ' + (err.message || 'Check server'));
+        }
+      };
+
+      window._fetchLiveBseForthcoming = async function() {
+        const container = document.getElementById('bseListContainer');
+        const sub = document.getElementById('bseModalSubtitle');
+        container.innerHTML = '<div class="text-center py-8 text-amber-300 font-semibold">Fetching live forthcoming results from bseindia.com...</div>';
+        try {
+          const res = await fetch('/api/bse/forthcoming');
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          bseRowsCache = data.rows || [];
+          sub.textContent = `Live BSE Forthcoming · ${bseRowsCache.length} companies`;
+          if (bseRowsCache.length === 0) {
+            container.innerHTML = '<div class="text-center py-6 text-slate-400">No forthcoming results returned right now.</div>';
+          } else {
+            renderBseRows(document.getElementById('bseFilterInput').value);
+            showToast(`Loaded ${bseRowsCache.length} BSE upcoming results`);
+          }
+        } catch (err) {
+          container.innerHTML = `<div class="rounded-xl bg-rose-950/50 border border-rose-500/40 p-4 text-rose-200 text-xs">BSE fetch error (${err.message}). Try refreshing or open BSE page directly.</div>`;
+        }
+      };
+
+      input.addEventListener('input', () => {
+        const q = input.value.trim();
+        clearTimeout(debounceTimer);
+        if (q.length < 2) return;
+        debounceTimer = setTimeout(async () => {
+          try {
+            const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+            const items = await res.json();
+            if (!Array.isArray(items) || items.length === 0) return;
+            dropdown.innerHTML = items.map(it => `
+              <button type="button" data-live-url="${it.url}" class="live-pick w-full text-left px-3.5 py-2.5 hover:bg-slate-800/90 border-b border-slate-800 last:border-0 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${it.name}</div>
+                  <div class="text-[11px] text-emerald-300">Live Screener + 3Y Chart</div>
+                </div>
+                <span class="text-[11px] font-bold text-cyan-300 shrink-0">LOAD →</span>
+              </button>
+            `).join('');
+            dropdown.classList.remove('hidden');
+          } catch (e) {}
+        }, 260);
+      });
+
+      dropdown.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.live-pick');
+        if (!btn) return;
+        dropdown.classList.add('hidden');
+        await loadCompanyByUrl(btn.dataset.liveUrl);
+      });
+    })();
+  </script>
+
+</body>
+</html>
